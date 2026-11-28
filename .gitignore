@@ -1,0 +1,11 @@
+# capturas, logs, backups e áudios de trabalho
+captura/
+
+# scripts de teste usados durante a análise
+tools/
+
+# notas internas da análise do programa original
+ANALISE_SPPS-D3010.md
+
+# Claude Code local settings
+.claude/
