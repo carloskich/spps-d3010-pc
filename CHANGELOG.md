@@ -8,6 +8,8 @@
 - **Reconexão automática** quando o cabo USB cai: tenta por 2 minutos, e a recarga, a descarga ou
   a sequência em andamento esperam e continuam.
 - **Avisos de fim de tarefa** com notificação do Windows e opção de manter a tela acesa.
+- **Desligamento por falta de consumo** com aviso na tela e contagem regressiva no último minuto:
+  dá para manter a saída ligada ou desligar na hora, e o motivo fica anotado no registrador.
 - Tela **Sobre** com o histórico de versões.
 
 ## v1.4 — Testes e automação

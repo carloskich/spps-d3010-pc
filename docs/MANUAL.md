@@ -177,9 +177,21 @@ aparelho consertado.
 **Proteções:** cada uma desliga a saída quando acontece. Marque as que quiser usar:
 - tensão acima de X V;
 - corrente acima de X A;
-- corrente abaixo de X A por Y s (o aparelho parou de consumir);
+- corrente abaixo de X A por Y s (o aparelho parou de consumir). Veja o aviso abaixo;
 - o contador chegou a X min de saída ligada, X mAh ou X Wh;
 - desligar a saída ao desconectar ou fechar a página.
+
+**Desligamento por falta de consumo:** com a proteção "corrente abaixo de X A por Y s" marcada,
+quando faltar **1 minuto** para o desligamento aparece um aviso com contagem regressiva e um bipe.
+- **Manter ligada:** fecha o aviso e o tempo sem consumo volta a contar do zero.
+- **Desligar agora:** desliga a saída na hora.
+- Se o aparelho voltar a consumir, o aviso some sozinho.
+- No fim da contagem, a saída desliga e o motivo fica anotado no registrador.
+- Se o tempo escolhido for menor que 1 minuto, o aviso aparece logo no começo, com a contagem do
+  tempo inteiro.
+- Use um limite de pelo menos ~10 mA: sem LOCK, a leitura perto de zero tem erro de alguns mA.
+
+<p align="center"><img src="img/manual/aviso_consumo.png" width="460" alt="Aviso de desligamento por falta de consumo"></p>
 
 **Avisos:**
 - notificação do Windows ao fim das tarefas;

@@ -316,6 +316,11 @@
   dialog.dlg { max-width:560px; width:calc(100% - 32px); background:#11161a; color:var(--text); border:1px solid #2b343c;
                border-radius:14px; padding:0; box-shadow:0 24px 60px rgba(0,0,0,.6); }
   dialog.dlg::backdrop { background:rgba(0,0,0,.6); }
+  #ucDlg { border-color:var(--i); max-width:440px; }
+  #ucDlg h2 { color:var(--i); }
+  #ucN { font-family:var(--mono, ui-monospace, monospace); font-size:44px; font-weight:600; color:var(--i); }
+  #ucBar { height:6px; background:#2b343c; border-radius:3px; overflow:hidden; margin:4px 0 10px; }
+  #ucBar > i { display:block; height:100%; background:var(--i); width:100%; transition:width .25s linear; }
   .dlg h2 { margin:0; padding:18px 22px 6px; font-size:18px; }
   .dlg .bd { padding:6px 22px 10px; line-height:1.5; white-space:pre-line; }
   .dlg .ft { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; padding:12px 22px 18px; }
@@ -779,6 +784,10 @@
 </div>
 
 <dialog class="dlg" id="dlg"><h2 id="dlgT"></h2><div class="bd" id="dlgB"></div><div class="ft" id="dlgF"></div></dialog>
+<dialog class="dlg" id="ucDlg" aria-label="Desligamento automático da saída"><h2>⏱ Desligamento automático da saída</h2>
+  <div class="bd" style="white-space:normal"><div>A saída desliga em <span id="ucN">60</span> s</div><div id="ucBar"><i></i></div>
+  <div class="muted small" id="ucTxt"></div></div>
+  <div class="ft"><button class="btn" id="ucOff">Desligar agora</button><button class="btn pri" id="ucKeep">Manter ligada</button></div></dialog>
 
 <dialog id="about" class="dlg about">
   <div class="hd"><h2>Fonte SPPS-D3010 no PC</h2><span>v1.5</span></div>
@@ -796,6 +805,7 @@
       <li>Relatórios para imprimir ou salvar em PDF (recarga, descarga, curva I×V e sequência)</li>
       <li>Reconexão automática quando o cabo USB cai, sem parar a tarefa em andamento</li>
       <li>Avisos de fim de tarefa com notificação do Windows e tela sempre acesa</li>
+      <li>Desligamento por falta de consumo com aviso e contagem regressiva no último minuto</li>
       <li>Tela Sobre com o histórico de versões</li>
     </ul>
     <h3>v1.4 · Testes e automação</h3>
@@ -1277,12 +1287,13 @@ function onReading(r) {
     else if (!BAT.running) {
       inst = true;
       const ucA = parseNum($('ucA').value), ucS = parseNum($('ucS').value) || 5;
-      if ($('ucOn').checked && ucA != null && r.t - onSince > 3000 && r.i < ucA) { ucSince ||= r.t; if (r.t - ucSince >= ucS * 1000) why = `corrente abaixo de ${fA(ucA)} por ${num(ucS, 0)} s`; } else ucSince = 0;
+      if ($('ucOn').checked && ucA != null && r.t - onSince > 3000 && r.i < ucA) { ucSince ||= r.t; if (r.t - ucSince >= ucS * 1000) why = `falta de consumo (corrente abaixo de ${fA(ucA)} por ${hmsTxt(ucS)})`; else ucWarn(ucS * 1000 - (r.t - ucSince), r.t - ucSince, ucA, ucS); } else ucSince = 0;
       if ($('tlOn').checked && acc.on >= (parseNum($('tlM').value) ?? 1e9) * 60) why = 'contador chegou a ' + hms(acc.on) + ' de saída ligada';
       if ($('mhOn').checked && acc.mah >= (parseNum($('mhL').value) ?? 1e12)) why = 'contador chegou a ' + num(acc.mah, 0) + ' mAh';
       if ($('whOn').checked && acc.wh >= (parseNum($('whL').value) ?? 1e12)) why = 'contador chegou a ' + num(acc.wh, 3) + ' Wh';
     }
   }
+  if (!ucSince || why) ucHide();
   if (why) { if (++tripN === (inst ? 1 : 2)) trip(why); } else tripN = 0;
   // tensão negativa com a saída desligada: bateria ligada ao contrário
   if (!r.locked && r.vu < -0.03 && r.mode === 'OFF') {
@@ -1298,6 +1309,25 @@ function onReading(r) {
   renderCharger(r); renderDes(r); coPush(r);
   waiters.splice(0).forEach(w => w(r));
 }
+// aviso de desligamento por falta de consumo: aparece no último minuto, com contagem
+let ucEnd = 0, ucTmr = null;
+function hmsTxt(s) { s = Math.round(s); const m = Math.floor(s / 60), r = s % 60; return m ? (r ? m + ' min ' + r + ' s' : m + ' min') : r + ' s'; }
+function ucWarn(remMs, elMs, ucA, ucS) {
+  if (remMs > 60000) { ucHide(); return; }
+  ucEnd = Date.now() + remMs;
+  $('ucTxt').textContent = `Sem consumo: a corrente está abaixo de ${fA(ucA)} há ${hmsTxt(elMs / 1000)} (limite de ${hmsTxt(ucS)}, em Configurações).`;
+  const d = $('ucDlg');
+  if (!d.open) {
+    $('ucDlg').dataset.tot = Math.max(1000, Math.min(60000, remMs));
+    d.oncancel = e => e.preventDefault(); d.showModal();
+    notify('A saída vai desligar', 'Sem consumo: a saída desliga em ' + Math.ceil(remMs / 1000) + ' s.', 'warn');
+    ucTick(); clearInterval(ucTmr); ucTmr = setInterval(ucTick, 250);
+  }
+}
+function ucTick() { const rem = Math.max(0, ucEnd - Date.now()); $('ucN').textContent = Math.ceil(rem / 1000); $('ucBar').firstElementChild.style.width = (100 * rem / +$('ucDlg').dataset.tot).toFixed(1) + '%'; }
+function ucHide() { if ($('ucDlg').open) $('ucDlg').close(); clearInterval(ucTmr); ucTmr = null; }
+$('ucKeep').onclick = () => { ucSince = 0; ucHide(); logEvent('aviso de falta de consumo: mantida ligada'); };
+$('ucOff').onclick = async () => { ucHide(); await cmdOff(); logEvent('saída desligada pelo operador (sem consumo)'); };
 function trip(why) {
   cmdOff(); logEvent('proteção do programa: ' + why);
   showAlert('Proteção do programa: ' + why + '. A saída foi desligada.');
