@@ -131,6 +131,6 @@ como arquivo, ele pergunta toda vez).
 O último dígito das respostas (`x`) é `1` com o painel travado pelo PC e `0` com ele livre.
 Detalhes e calibração em [docs/PROTOCOLO.md](docs/PROTOCOLO.md).
 
-## Agradecimentos
+## Aviso
 
 Este projeto não tem relação com a Kuaiqu. Kuaiqu e SPPS-D3010 são marcas dos seus donos.
