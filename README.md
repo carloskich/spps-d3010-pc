@@ -63,7 +63,7 @@ bancada de manutenção (consertos, baterias, testes de placas) e registrar tudo
 
 ## Telas
 
-Imagens tiradas do próprio programa, no modo simulador.
+Imagens tiradas do próprio programa.
 
 <table>
 <tr>
