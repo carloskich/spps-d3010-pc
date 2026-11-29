@@ -92,9 +92,6 @@ Imagens tiradas do próprio programa.
 3. Abra **`programa/fonte_spps_d3010.html`** no **Chrome** ou no **Edge** (o Firefox não tem Web Serial).
 4. Clique em **Conectar** e escolha a porta da fonte.
 
-**Opcional:** com o Python instalado, abra pelo **`Abrir programa da fonte.bat`**. Ele serve a
-página em `http://localhost:8765`, e assim o Chrome guarda a permissão de notificação (aberta
-como arquivo, ele pergunta toda vez).
 > **Segurança:** a fonte não absorve corrente. Bateria ligada com a saída desligada é descarregada
 > devagar pela própria fonte: desconecte a bateria quando a carga terminar. Na descarga, o
 > resistor externo esquenta; use um de potência adequada, longe de coisas que derretem.
