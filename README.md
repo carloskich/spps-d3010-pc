@@ -18,9 +18,7 @@ Autor: **Carlos Santa Kich** · Licença: [MIT](LICENSE) · Versão atual: **v1.
 A SPPS-D3010 é uma boa fonte de bancada, mas o programa que acompanha é limitado, tem problemas com a vírgula decimal
 e trava o painel da fonte assim que conecta. Este
 projeto é um programa escrito do zero, com dois objetivos: usar a fonte no dia a dia de uma
-bancada de manutenção (consertos, baterias, testes de placas) e registrar tudo o que ela mede,
-como fizemos com o [osciloscópio DSO-152](https://github.com/carloskich/dso152-firmware), para
-analisar os dois juntos.
+bancada de manutenção (consertos, baterias, testes de placas) e registrar tudo o que ela mede.
 
 ## O que ele faz
 
@@ -97,9 +95,6 @@ Imagens tiradas do próprio programa, no modo simulador.
 **Opcional:** com o Python instalado, abra pelo **`Abrir programa da fonte.bat`**. Ele serve a
 página em `http://localhost:8765`, e assim o Chrome guarda a permissão de notificação (aberta
 como arquivo, ele pergunta toda vez).
-
-Para conhecer o programa sem a fonte, clique em **Simulador**.
-
 > **Segurança:** a fonte não absorve corrente. Bateria ligada com a saída desligada é descarregada
 > devagar pela própria fonte: desconecte a bateria quando a carga terminar. Na descarga, o
 > resistor externo esquenta; use um de potência adequada, longe de coisas que derretem.
@@ -137,8 +132,5 @@ O último dígito das respostas (`x`) é `1` com o painel travado pelo PC e `0` 
 Detalhes e calibração em [docs/PROTOCOLO.md](docs/PROTOCOLO.md).
 
 ## Agradecimentos
-
-Projeto desenvolvido com a ajuda do Claude (Anthropic), com a fonte e o DSO-152 ligados ao PC
-durante os testes.
 
 Este projeto não tem relação com a Kuaiqu. Kuaiqu e SPPS-D3010 são marcas dos seus donos.
