@@ -9,7 +9,7 @@ Autor: **Carlos Santa Kich** · Licença: [MIT](LICENSE) · Versão atual: **v1.
 ([notas de versão](CHANGELOG.md)) · **[Manual do usuário](docs/MANUAL.md)**
 
 > **Nada é alterado na fonte.** O programa só usa os comandos que a própria fonte já aceita pelo
-> USB (os mesmos do programa original). Para voltar ao programa do fabricante, basta fechar este.
+> USB (os mesmos do programa original).
 
 <p align="center"><img src="docs/img/pagina_fonte.png" width="860" alt="A tela principal do programa, com tensão, corrente, potência, registrador e ajuste"></p>
 
