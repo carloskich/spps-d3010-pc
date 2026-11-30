@@ -1690,8 +1690,14 @@ function drawLog() {
   for (let v = A.lo, k = 0; v <= A.hi + A.st / 2; v += A.st, k++) {
     const y = Math.round(YA(v)) + .5; x.beginPath(); x.moveTo(L, y); x.lineTo(W - R, y); x.stroke();
     x.fillStyle = left[2]; x.textAlign = 'right'; x.fillText(fmtQ(v, left[1]), L - 6, y);
-    if (B) { const vb = B.lo + (B.hi - B.lo) * (v - A.lo) / (A.hi - A.lo); x.fillStyle = '#f0a640'; x.textAlign = 'left'; x.fillText(fmtQ(vb, 'A'), W - R + 6, y); }
   }
+  // eixo da corrente com divisões próprias (inclui o zero); a linha do zero fica tracejada
+  if (B) { x.fillStyle = '#f0a640'; x.strokeStyle = '#f0a640'; x.textAlign = 'left';
+    const n = Math.round((B.hi - B.lo) / B.st);
+    for (let k = 0; k <= n; k++) { let vb = B.lo + k * B.st; if (Math.abs(vb) < B.st / 1e6) vb = 0;
+      const y = Math.round(YB(vb)) + .5; x.beginPath(); x.moveTo(W - R - 5, y); x.lineTo(W - R, y); x.stroke(); x.fillText(fmtQ(vb, 'A'), W - R + 6, y); }
+    if (B.lo < 0 && B.hi > 0) { const y = Math.round(YB(0)) + .5; x.save(); x.globalAlpha = .45; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(L, y); x.lineTo(W - R, y); x.stroke(); x.restore(); }
+    x.strokeStyle = '#1f282f'; }
   const ts = niceStep((tE - tS) / 1000, 6); x.fillStyle = '#888780'; x.textAlign = 'center'; x.textBaseline = 'top';
   for (let s = Math.ceil((tS - t0) / 1000 / ts) * ts; t0 + s * 1000 <= tE + 1; s += ts) {
     const xx = Math.round(X(t0 + s * 1000)) + .5; x.beginPath(); x.moveTo(xx, T); x.lineTo(xx, T + ph); x.stroke(); x.fillText(hms(s), xx, T + ph + 6);
