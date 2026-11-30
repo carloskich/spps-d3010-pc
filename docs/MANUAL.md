@@ -181,7 +181,7 @@ aparelho consertado.
 - corrente acima de X A;
 - corrente abaixo de X A por Y s (o aparelho parou de consumir). Veja o aviso abaixo;
 - o contador chegou a X min de saída ligada, X mAh ou X Wh (contados desde a última vez que a
-  saída ligou);
+  saída ligou, ou desde o último "Manter ligada");
 - desligar a saída ao desconectar ou fechar a página.
 
 **Aviso antes do desligamento automático:** vale para as proteções "corrente abaixo de X A por Y s"
@@ -189,8 +189,8 @@ aparelho consertado.
 **1 minuto** para o desligamento, aparece um aviso com contagem regressiva e um alarme
 sonoro. Depois, bipes de lembrete aos 30 s, aos 10 s e em cada um dos últimos 5 s.
 - **Manter ligada:** fecha o aviso. Na falta de consumo, o tempo sem consumo volta a contar do
-  zero. Nos limites do contador, o **contador é zerado** e o limite recomeça; o aviso volta no
-  último minuto do novo período.
+  zero. Nos limites do contador, **o contador continua contando** e só o limite recomeça a partir
+  daquele momento; o aviso volta no último minuto do novo período.
 - **Desligar agora:** desliga a saída na hora.
 - Se o aparelho voltar a consumir, o aviso de falta de consumo some sozinho.
 - Nos limites de mAh e Wh, o tempo é estimado pela corrente (ou potência) do momento e se ajusta

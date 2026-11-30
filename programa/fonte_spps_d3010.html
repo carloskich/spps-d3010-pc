@@ -1261,7 +1261,7 @@ window.addEventListener('beforeunload', e => {
 });
 
 // ---------------------------------------------------------------- leituras na tela
-const acc = { mah:0, wh:0, on:0 };
+const acc = { mah:0, wh:0, on:0 }, accB = { mah:0, wh:0, on:0 };   // accB: base dos limites ("Manter ligada" recomeça o limite sem zerar o contador)
 let tripN = 0, onSince = 0, ucSince = 0, revN = 0;
 function onReading(r) {
   const prev = last; last = r;
@@ -1274,7 +1274,7 @@ function onReading(r) {
   // proteções do programa
   if (r.mode !== 'OFF') {
     if (!prev || prev.mode === 'OFF') onSince = r.t;
-    if (prev && prev.mode === 'OFF') { acc.mah = acc.wh = acc.on = 0; renderAcc(); }   // saída ligou de novo: o contador recomeça
+    if (prev && prev.mode === 'OFF') { acc.mah = acc.wh = acc.on = 0; Object.assign(accB, acc); renderAcc(); }   // saída ligou de novo: o contador recomeça
   } else { onSince = 0; ucSince = 0; }
   let why = null, inst = false, warn = null;
   if (r.mode !== 'OFF') {
@@ -1290,12 +1290,14 @@ function onReading(r) {
         else cand({ src:'uc', rem:ucS * 1000 - el, txt:`Sem consumo: a corrente está abaixo de ${fA(ucA)} há ${hmsTxt(el / 1000)} (limite de ${hmsTxt(ucS)}, em Configurações).` });
       } else ucSince = 0;
       const tlL = (parseNum($('tlM').value) ?? 1e9) * 60, mhL = parseNum($('mhL').value) ?? 1e12, whL = parseNum($('whL').value) ?? 1e12;
-      if ($('tlOn').checked) { if (acc.on >= tlL) why = 'contador chegou a ' + hms(acc.on) + ' de saída ligada';
-        else cand({ src:'ctr', rem:(tlL - acc.on) / spd * 1000, txt:`Tempo com a saída ligada: ${hms(acc.on)} (limite de ${hmsTxt(tlL)}, em Configurações).` }); }
-      if ($('mhOn').checked) { if (acc.mah >= mhL) why = 'contador chegou a ' + num(acc.mah, 0) + ' mAh';
-        else if (ip > 0.001) cand({ src:'ctr', rem:(mhL - acc.mah) / (ip / 3.6 * spd) * 1000, txt:`Carga no contador: ${num(acc.mah, 0)} mAh (limite de ${num(mhL, 0)} mAh, em Configurações). Tempo estimado pela corrente atual.` }); }
-      if ($('whOn').checked) { if (acc.wh >= whL) why = 'contador chegou a ' + num(acc.wh, 3) + ' Wh';
-        else if (ip * r.v > 0.001) cand({ src:'ctr', rem:(whL - acc.wh) / (ip * r.v / 3600 * spd) * 1000, txt:`Energia no contador: ${num(acc.wh, 3)} Wh (limite de ${num(whL, 3)} Wh, em Configurações). Tempo estimado pela potência atual.` }); }
+      const dOn = acc.on - accB.on, dMah = acc.mah - accB.mah, dWh = acc.wh - accB.wh, kept = accB.on > 0;
+      const since = (v, f) => kept ? ` (${f(v)} desde "Manter ligada")` : '';
+      if ($('tlOn').checked) { if (dOn >= tlL) why = 'tempo ligado chegou ao limite de ' + hmsTxt(tlL) + (kept ? ' (desde "Manter ligada")' : '');
+        else cand({ src:'ctr', rem:(tlL - dOn) / spd * 1000, txt:`Tempo com a saída ligada: ${hms(acc.on)}${since(dOn, hms)}. Limite de ${hmsTxt(tlL)}, em Configurações.` }); }
+      if ($('mhOn').checked) { if (dMah >= mhL) why = 'contador chegou ao limite de ' + num(mhL, 0) + ' mAh' + (kept ? ' (desde "Manter ligada")' : '');
+        else if (ip > 0.001) cand({ src:'ctr', rem:(mhL - dMah) / (ip / 3.6 * spd) * 1000, txt:`Carga no contador: ${num(acc.mah, 0)} mAh${since(dMah, v => num(v, 0) + ' mAh')}. Limite de ${num(mhL, 0)} mAh, em Configurações. Tempo estimado pela corrente atual.` }); }
+      if ($('whOn').checked) { if (dWh >= whL) why = 'contador chegou ao limite de ' + num(whL, 3) + ' Wh' + (kept ? ' (desde "Manter ligada")' : '');
+        else if (ip * r.v > 0.001) cand({ src:'ctr', rem:(whL - dWh) / (ip * r.v / 3600 * spd) * 1000, txt:`Energia no contador: ${num(acc.wh, 3)} Wh${since(dWh, v => num(v, 3) + ' Wh')}. Limite de ${num(whL, 3)} Wh, em Configurações. Tempo estimado pela potência atual.` }); }
     }
   }
   if (warn && !why) ucWarn(warn); else ucHide();
@@ -1336,7 +1338,7 @@ function ucTick() { const rem = Math.max(0, ucEnd - Date.now()), sec = Math.ceil
 function ucHide() { if ($('ucDlg').open) $('ucDlg').close(); clearInterval(ucTmr); ucTmr = null; }
 $('ucKeep').onclick = () => {
   if ($('ucDlg').dataset.src === 'uc') { ucSince = 0; logEvent('aviso de falta de consumo: mantida ligada'); }
-  else { acc.mah = acc.wh = acc.on = 0; renderAcc(); logEvent('aviso do contador: mantida ligada, contador zerado'); }   // recomeça o limite e o aviso volta no último minuto
+  else { Object.assign(accB, acc); logEvent('aviso do contador: mantida ligada, limite recomeça'); }   // o contador continua; só o limite recomeça
   ucHide();
 };
 $('ucOff').onclick = async () => { ucHide(); await cmdOff(); logEvent('saída desligada pelo operador (aviso de desligamento automático)'); };
@@ -1368,7 +1370,7 @@ function renderReading(r) {
   renderOut(r.mode !== 'OFF');
   renderAcc(); vgRender(r);
 }
-$('accReset').onclick = () => { acc.mah = acc.wh = acc.on = 0; renderAcc(); logEvent('contador zerado'); };
+$('accReset').onclick = () => { acc.mah = acc.wh = acc.on = 0; Object.assign(accB, acc); renderAcc(); logEvent('contador zerado'); };
 function renderOut(on) {
   $('outBtn').classList.toggle('on', on); $('outTxt').textContent = on ? 'SAÍDA LIGADA' : 'SAÍDA DESLIGADA';
 }
