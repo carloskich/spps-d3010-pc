@@ -1279,7 +1279,10 @@ function onReading(r) {
     if (BAT.running && BAT.on) { BAT.mah += ip * dt / 3.6; BAT.wh += ip * r.v * dt / 3600; }
   }
   // proteções do programa
-  if (r.mode !== 'OFF') { if (!prev || prev.mode === 'OFF') onSince = r.t; } else { onSince = 0; ucSince = 0; }
+  if (r.mode !== 'OFF') {
+    if (!prev || prev.mode === 'OFF') onSince = r.t;
+    if (prev && prev.mode === 'OFF') { acc.mah = acc.wh = acc.on = 0; renderAcc(); }   // saída ligou de novo: o contador recomeça
+  } else { onSince = 0; ucSince = 0; }
   let why = null, inst = false;
   if (r.mode !== 'OFF') {
     if ($('ovpOn').checked && r.v > (parseNum($('ovpV').value) ?? 99)) why = 'tensão de ' + fV(r.v) + ' passou do limite';

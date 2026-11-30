@@ -89,6 +89,8 @@ As abas separam as funções: **Fonte** (uso normal), **Carregador**, **Descarga
   resistência da carga (V ÷ I).
 - **Mini gráficos:** os últimos 10 s, com o máximo e o mínimo do período.
 - **Contador:** mAh, Wh, tempo com a saída ligada e corrente média. Ele só soma com a saída ligada.
+  **Recomeça do zero sempre que a saída liga de novo**, pelo programa ou pelo painel; com a saída
+  desligada, os valores ficam na tela para consulta.
   **Zerar** recomeça.
 - **Visor grande:** abre as leituras em tela cheia (seção 8).
 
@@ -178,7 +180,8 @@ aparelho consertado.
 - tensão acima de X V;
 - corrente acima de X A;
 - corrente abaixo de X A por Y s (o aparelho parou de consumir). Veja o aviso abaixo;
-- o contador chegou a X min de saída ligada, X mAh ou X Wh;
+- o contador chegou a X min de saída ligada, X mAh ou X Wh (contados desde a última vez que a
+  saída ligou);
 - desligar a saída ao desconectar ou fechar a página.
 
 **Desligamento por falta de consumo:** com a proteção "corrente abaixo de X A por Y s" marcada,
