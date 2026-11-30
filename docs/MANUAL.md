@@ -104,7 +104,7 @@ As abas separam as funções: **Fonte** (uso normal), **Carregador**, **Descarga
 - Embaixo, o quadro tracejado resume as **proteções** ativas. Clique nele para abrir as
   Configurações.
 
-**Ajuste:** os botões giratórios de **tensão** e **corrente** funcionam como os de um aparelho.
+**Ajuste** (abaixo do botão da saída): os botões giratórios de **tensão** e **corrente** funcionam como os de um aparelho.
 - **Arraste** o botão com o mouse.
 - **Rodinha do mouse:** pare o mouse em cima do botão e gire. Cada clique anda um tracinho do
   mostrador (por exemplo, 0,2 V na escala de 5 V). Para um valor mais fino, digite.
@@ -188,8 +188,9 @@ aparelho consertado.
 (falta de consumo) e para os limites do contador (tempo ligado, mAh e Wh). Quando faltar
 **1 minuto** para o desligamento, aparece um aviso com contagem regressiva e um alarme
 sonoro. Depois, bipes de lembrete aos 30 s, aos 10 s e em cada um dos últimos 5 s.
-- **Manter ligada:** fecha o aviso. Na falta de consumo, o tempo volta a contar do zero. Nos limites
-  do contador, o limite fica desligado até a saída ligar de novo.
+- **Manter ligada:** fecha o aviso. Na falta de consumo, o tempo sem consumo volta a contar do
+  zero. Nos limites do contador, o **contador é zerado** e o limite recomeça; o aviso volta no
+  último minuto do novo período.
 - **Desligar agora:** desliga a saída na hora.
 - Se o aparelho voltar a consumir, o aviso de falta de consumo some sozinho.
 - Nos limites de mAh e Wh, o tempo é estimado pela corrente (ou potência) do momento e se ajusta
