@@ -106,8 +106,8 @@ As abas separam as funções: **Fonte** (uso normal), **Carregador**, **Descarga
 
 **Ajuste:** os botões giratórios de **tensão** e **corrente** funcionam como os de um aparelho.
 - **Arraste** o botão com o mouse.
-- **Rodinha do mouse:** pare o mouse em cima do botão e gire. Cada clique anda um passo: o menor
-  entre o **passo** escolhido no alto (1 / 0,1 / 0,01 / 0,001) e um tracinho do mostrador.
+- **Rodinha do mouse:** pare o mouse em cima do botão e gire. Cada clique anda um tracinho do
+  mostrador (por exemplo, 0,2 V na escala de 5 V). Para um valor mais fino, digite.
 - **− / +**, **setas do teclado** ou **digite** o valor no campo.
 - **Escala** (5 / 15 / 30 V e 1 / 5 / 10 A): troca sozinha quando o valor passa do fim do mostrador
   ou cabe numa escala menor. Também pode ser escolhida na lista "escala até".

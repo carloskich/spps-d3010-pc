@@ -84,10 +84,6 @@
   #outBtn.on { background:#163a2f; border-color:var(--v); color:var(--v); }
   #outBtn:hover:not(:disabled) { border-color:var(--v); }
 
-  .steps { display:inline-flex; align-items:center; gap:2px; padding:2px; border-radius:7px; background:var(--bg); border:1px solid var(--line); }
-  .steps span { font-size:11px; color:#8b98a3; padding:0 6px; }
-  .steps button { padding:4px 8px; border:0; border-radius:5px; font-size:12px; font-family:var(--mono); background:none; color:var(--muted); cursor:pointer; }
-  .steps button.on { background:var(--blue); color:#0b0e10; font-weight:600; }
   .knobs { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
   .kbox { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:10px 8px 12px; display:flex;
           flex-direction:column; align-items:center; gap:6px; min-width:0; }
@@ -474,13 +470,12 @@
       <section class="card" aria-label="Ajuste">
         <div class="rowsb" style="margin-bottom:12px">
           <h2 style="margin:0">Ajuste</h2>
-          <div class="steps" id="steps"><span>passo</span><button data-s="1">1</button><button data-s="0.1">0,1</button><button data-s="0.01">0,01</button><button data-s="0.001">0,001</button></div>
         </div>
         <div class="knobs">
           <div class="kbox"><span>TENSÃO</span><div id="kv"></div></div>
           <div class="kbox"><span>CORRENTE</span><div id="ki"></div></div>
         </div>
-        <p class="muted small" id="adjHint" style="margin:10px 0 0">Gire o botão arrastando com o mouse, ou pare o mouse em cima dele e gire a rodinha: cada clique da rodinha anda um "passo" (escolhido acima). Também pode usar − / +, as setas do teclado ou digitar o valor.</p>
+        <p class="muted small" id="adjHint" style="margin:10px 0 0">Gire o botão arrastando com o mouse, ou pare o mouse em cima dele e gire a rodinha: cada clique da rodinha anda um tracinho do mostrador. Também pode usar − / +, as setas do teclado ou digitar o valor.</p>
         <p class="small warnl" id="adjWarn" style="margin:6px 0 0"></p>
       </section>
 
@@ -1404,7 +1399,6 @@ $('lockBtn').onclick = async () => {
 
 // ---------------------------------------------------------------- ajuste: botões giratórios
 const sp = store.get('sp', { v:5, i:1 }), sent = { v:null, i:null };
-let step = store.get('step', 0.1);
 function knob(el, o) {
   const P = (a, r) => [100 + r * Math.sin(a * Math.PI / 180), 100 - r * Math.cos(a * Math.PI / 180)];
   const f1 = n => n.toFixed(1);
@@ -1440,7 +1434,7 @@ function knob(el, o) {
   // arredondado para um número redondo (1, 2 ou 5 × 10ⁿ): 1 A → 0,05 · 5 A → 0,2 · 10 A → 0,5 · 5 V → 0,2 · 15 V → 0,5 · 30 V → 1
   const nice = x => { const p = Math.pow(10, Math.floor(Math.log10(x))), r = x / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; };
   const tick = sc => nice(sc / 25);
-  const stp = () => Math.min(step, tick(scale));
+  const stp = () => tick(scale);   // um tracinho do mostrador
   const snap = v => Math.max(0, Math.min(o.max, Math.round(v / stp()) * stp()));
   function set(v, final) { const before = o.get(), nv = +snap(v).toFixed(3); o.set(nv, final); if (nv !== before) encTick(); draw(); }
   let drag = false;
@@ -1501,9 +1495,7 @@ function updAdj() {
   if (sp.i < 0.1) w.push('Com limite abaixo de ~0,1 A a saída pode não ligar (com 50 mA ela fica em 0 V).');
   $('adjWarn').textContent = w.join(' ');
 }
-function renderSteps() { document.querySelectorAll('#steps button').forEach(b => b.classList.toggle('on', +b.dataset.s === step)); }
-document.querySelectorAll('#steps button').forEach(b => b.onclick = () => { step = +b.dataset.s; store.set('step', step); renderSteps(); });
-renderSteps(); updAdj();
+updAdj();
 
 // ---------------------------------------------------------------- memórias M1-M10 (valores iniciais iguais aos do programa original)
 const MEM0 = [[1.5, 0.3], [3.3, 0.5], [3.7, 0.5], [5, 0.5], [7, 0.7], [9, 1], [12, 1.5], [19, 2], [24, 4], [30, 7]];
@@ -1563,7 +1555,7 @@ function enableUI() {
   lockRender();
   $('bTest').disabled = !c || b; $('bStart').disabled = !c || b; $('bStop').disabled = !BAT.running;
   document.querySelectorAll('.bform input, .bform select, .bform button, #sqTbl input, #sqTbl .x, #sqAdd, #sqClr, #ivList .x, #ivClr').forEach(x => x.disabled = b);
-  $('adjHint').textContent = b ? `${BAT.running ? 'Recarga' : JOB.label} em andamento: o ajuste fica com ela até terminar.` : 'Gire o botão arrastando com o mouse, ou pare o mouse em cima dele e gire a rodinha: cada clique da rodinha anda um "passo" (escolhido acima). Também pode usar − / +, as setas do teclado ou digitar o valor.';
+  $('adjHint').textContent = b ? `${BAT.running ? 'Recarga' : JOB.label} em andamento: o ajuste fica com ela até terminar.` : 'Gire o botão arrastando com o mouse, ou pare o mouse em cima dele e gire a rodinha: cada clique da rodinha anda um tracinho do mostrador. Também pode usar − / +, as setas do teclado ou digitar o valor.';
   $('sqStart').disabled = !c || b || !SEQ.steps.length; $('sqStop').disabled = !j('seq'); $('sqPause').disabled = !j('seq');
   $('ivStart').disabled = !c || b; $('ivStop').disabled = !j('iv');
   $('dStart').disabled = !c || b; $('dStop').disabled = !j('des');
