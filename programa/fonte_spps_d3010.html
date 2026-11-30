@@ -1698,7 +1698,7 @@ function drawLog() {
   }
   x.save(); x.beginPath(); x.rect(L, T - 1, pw, ph + 2); x.clip();
   // eventos
-  x.fillStyle = '#7cc0f0'; vis.forEach(p => { if (p.ev) { const xx = X(p.t); x.fillRect(xx - .5, T, 1, 6); } });
+  x.fillStyle = '#e24b4a'; vis.forEach(p => { if (p.ev) { const xx = X(p.t); x.beginPath(); x.moveTo(xx - 5, T); x.lineTo(xx + 5, T); x.lineTo(xx, T + 9); x.closePath(); x.fill(); } });   // eventos: triângulo vermelho no alto
   const plot = (arr, get, Y, color, w) => {
     if (!arr.length) return;
     x.strokeStyle = color; x.lineWidth = w; x.lineJoin = 'round'; x.beginPath();

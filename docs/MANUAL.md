@@ -150,6 +150,9 @@ O registrador mostra tensão e corrente ao longo do tempo.
   - **Ctrl + roda** amplia ou reduz no ponto do mouse;
   - **duplo clique** volta a ver tudo.
 - Passe o mouse sobre o gráfico para ver os valores daquele momento.
+- **Triângulos vermelhos** no alto do gráfico marcam **eventos**: saída ligada ou desligada, ajuste
+  enviado, proteção, LOCK, conexão, etapas de tarefas. Passe o mouse perto de um deles para ler o
+  evento; eles também vão para o CSV.
 - **Resumo:** valores atuais, mínimos e máximos, carga, energia, amostras e duração.
 - **Exportar registro (CSV)** abre direto no Excel.
 - **Juntar registro do DSO-152 (CSV):** a tensão medida pelo osciloscópio aparece em azul, alinhada
