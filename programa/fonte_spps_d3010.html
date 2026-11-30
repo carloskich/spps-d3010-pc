@@ -938,10 +938,10 @@ $('alertX').onclick = () => { clearTimeout(alertTimer); $('alert').hidden = true
 const nt = Object.assign({ snd:true, note:true, wake:true, uiS:true }, store.get('nt', {}));
 let AC = null;
 function audioInit() { try { AC ??= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); encLoad(); } catch (e) {} }
-document.addEventListener('pointerdown', audioInit, { passive:true });
+document.addEventListener('pointerdown', audioInit, { passive:true }); document.addEventListener('keydown', audioInit);
 function beep(kind) {
   if (!AC) return;   // alertas e avisos de fim tocam sempre: não há opção para silenciar
-  const seq = kind === 'ok' ? [[880, .15], [1175, .15], [1568, .35]] : kind === 'alarm' ? [[1000, .2], [0, .1], [1000, .2], [0, .1], [1000, .2], [0, .1], [1000, .45]] : [[660, .15], [0, .08], [880, .2]];
+  const seq = kind === 'tick' ? [[1000, .12]] : kind === 'ok' ? [[880, .15], [1175, .15], [1568, .35]] : kind === 'alarm' ? [[1000, .2], [0, .1], [1000, .2], [0, .1], [1000, .2], [0, .1], [1000, .45]] : [[660, .15], [0, .08], [880, .2]];
   let t = AC.currentTime + 0.03;
   seq.forEach(([fq, d]) => {
     if (fq) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = fq;
@@ -1323,11 +1323,14 @@ function ucWarn(remMs, elMs, ucA, ucS) {
   if (!d.open) {
     $('ucDlg').dataset.tot = Math.max(1000, Math.min(60000, remMs));
     d.oncancel = e => e.preventDefault(); d.showModal();
-    notify('A saída vai desligar', 'Sem consumo: a saída desliga em ' + Math.ceil(remMs / 1000) + ' s.', 'warn');
+    notify('A saída vai desligar', 'Sem consumo: a saída desliga em ' + Math.ceil(remMs / 1000) + ' s.', 'alarm'); ucBeepS = Math.ceil(remMs / 1000);
     ucTick(); clearInterval(ucTmr); ucTmr = setInterval(ucTick, 250);
   }
 }
-function ucTick() { const rem = Math.max(0, ucEnd - Date.now()); $('ucN').textContent = Math.ceil(rem / 1000); $('ucBar').firstElementChild.style.width = (100 * rem / +$('ucDlg').dataset.tot).toFixed(1) + '%'; }
+let ucBeepS = 0;
+function ucTick() { const rem = Math.max(0, ucEnd - Date.now()), sec = Math.ceil(rem / 1000); $('ucN').textContent = sec;
+  if (sec < ucBeepS && (sec === 30 || sec === 10 || (sec <= 5 && sec > 0))) { ucBeepS = sec; beep(sec <= 5 ? 'tick' : 'warn'); }   // bipes de lembrete: 30 s, 10 s e os últimos 5 s
+  $('ucBar').firstElementChild.style.width = (100 * rem / +$('ucDlg').dataset.tot).toFixed(1) + '%'; }
 function ucHide() { if ($('ucDlg').open) $('ucDlg').close(); clearInterval(ucTmr); ucTmr = null; }
 $('ucKeep').onclick = () => { ucSince = 0; ucHide(); logEvent('aviso de falta de consumo: mantida ligada'); };
 $('ucOff').onclick = async () => { ucHide(); await cmdOff(); logEvent('saída desligada pelo operador (sem consumo)'); };

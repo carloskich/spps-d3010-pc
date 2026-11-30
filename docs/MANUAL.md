@@ -185,7 +185,8 @@ aparelho consertado.
 - desligar a saída ao desconectar ou fechar a página.
 
 **Desligamento por falta de consumo:** com a proteção "corrente abaixo de X A por Y s" marcada,
-quando faltar **1 minuto** para o desligamento aparece um aviso com contagem regressiva e um bipe.
+quando faltar **1 minuto** para o desligamento aparece um aviso com contagem regressiva e um alarme
+sonoro. Depois, bipes de lembrete aos 30 s, aos 10 s e em cada um dos últimos 5 s.
 - **Manter ligada:** fecha o aviso e o tempo sem consumo volta a contar do zero.
 - **Desligar agora:** desliga a saída na hora.
 - Se o aparelho voltar a consumir, o aviso some sozinho.
