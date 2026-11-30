@@ -184,12 +184,16 @@ aparelho consertado.
   saída ligou);
 - desligar a saída ao desconectar ou fechar a página.
 
-**Desligamento por falta de consumo:** com a proteção "corrente abaixo de X A por Y s" marcada,
-quando faltar **1 minuto** para o desligamento aparece um aviso com contagem regressiva e um alarme
+**Aviso antes do desligamento automático:** vale para as proteções "corrente abaixo de X A por Y s"
+(falta de consumo) e para os limites do contador (tempo ligado, mAh e Wh). Quando faltar
+**1 minuto** para o desligamento, aparece um aviso com contagem regressiva e um alarme
 sonoro. Depois, bipes de lembrete aos 30 s, aos 10 s e em cada um dos últimos 5 s.
-- **Manter ligada:** fecha o aviso e o tempo sem consumo volta a contar do zero.
+- **Manter ligada:** fecha o aviso. Na falta de consumo, o tempo volta a contar do zero. Nos limites
+  do contador, o limite fica desligado até a saída ligar de novo.
 - **Desligar agora:** desliga a saída na hora.
-- Se o aparelho voltar a consumir, o aviso some sozinho.
+- Se o aparelho voltar a consumir, o aviso de falta de consumo some sozinho.
+- Nos limites de mAh e Wh, o tempo é estimado pela corrente (ou potência) do momento e se ajusta
+  se ela mudar.
 - No fim da contagem, a saída desliga e o motivo fica anotado no registrador.
 - Se o tempo escolhido for menor que 1 minuto, o aviso aparece logo no começo, com a contagem do
   tempo inteiro.

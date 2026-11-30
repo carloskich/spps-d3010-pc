@@ -315,6 +315,7 @@
 
   dialog.dlg { max-width:560px; width:calc(100% - 32px); background:#11161a; color:var(--text); border:1px solid #2b343c;
                border-radius:14px; padding:0; box-shadow:0 24px 60px rgba(0,0,0,.6); }
+  .ver { font-style:normal; font-size:11px; font-weight:600; color:var(--sky); border:1px solid #2b4a63; background:#10202c; border-radius:6px; padding:1px 6px; margin-left:6px; vertical-align:2px; }
   dialog.dlg::backdrop { background:rgba(0,0,0,.6); }
   #ucDlg { border-color:var(--i); max-width:440px; }
   #ucDlg h2 { color:var(--i); }
@@ -333,7 +334,7 @@
   <header>
     <div class="brand">
       <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0b0e10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></div>
-      <div><b>Fonte SPPS-D3010</b><span>30 V · 10 A</span></div>
+      <div><b>Fonte SPPS-D3010 <em class="ver" title="Versão do programa">v1.5</em></b><span>30 V · 10 A</span></div>
     </div>
     <div class="hdr">
       <span class="chip" id="stChip"><i></i><span id="st">Desconectado</span></span>
@@ -805,7 +806,7 @@
       <li>Relatórios para imprimir ou salvar em PDF (recarga, descarga, curva I×V e sequência)</li>
       <li>Reconexão automática quando o cabo USB cai, sem parar a tarefa em andamento</li>
       <li>Avisos de fim de tarefa com notificação do Windows e tela sempre acesa</li>
-      <li>Desligamento por falta de consumo com aviso e contagem regressiva no último minuto</li>
+      <li>Aviso com contagem regressiva antes do desligamento automático (falta de consumo, tempo, mAh e Wh)</li>
       <li>Tela Sobre com o histórico de versões</li>
     </ul>
     <h3>v1.4 · Testes e automação</h3>
@@ -1269,7 +1270,7 @@ window.addEventListener('beforeunload', e => {
 
 // ---------------------------------------------------------------- leituras na tela
 const acc = { mah:0, wh:0, on:0 };
-let tripN = 0, onSince = 0, ucSince = 0, revN = 0;
+let tripN = 0, onSince = 0, ucSince = 0, revN = 0, ctrKeep = false;
 function onReading(r) {
   const prev = last; last = r;
   if (prev && r.mode !== 'OFF') {
@@ -1281,22 +1282,31 @@ function onReading(r) {
   // proteções do programa
   if (r.mode !== 'OFF') {
     if (!prev || prev.mode === 'OFF') onSince = r.t;
-    if (prev && prev.mode === 'OFF') { acc.mah = acc.wh = acc.on = 0; renderAcc(); }   // saída ligou de novo: o contador recomeça
+    if (prev && prev.mode === 'OFF') { acc.mah = acc.wh = acc.on = 0; ctrKeep = false; renderAcc(); }   // saída ligou de novo: o contador recomeça
   } else { onSince = 0; ucSince = 0; }
-  let why = null, inst = false;
+  let why = null, inst = false, warn = null;
   if (r.mode !== 'OFF') {
     if ($('ovpOn').checked && r.v > (parseNum($('ovpV').value) ?? 99)) why = 'tensão de ' + fV(r.v) + ' passou do limite';
     else if ($('ocpOn').checked && r.i > (parseNum($('ocpA').value) ?? 99)) why = 'corrente de ' + fA(r.i) + ' passou do limite';
     else if (!BAT.running) {
       inst = true;
-      const ucA = parseNum($('ucA').value), ucS = parseNum($('ucS').value) || 5;
-      if ($('ucOn').checked && ucA != null && r.t - onSince > 3000 && r.i < ucA) { ucSince ||= r.t; if (r.t - ucSince >= ucS * 1000) why = `falta de consumo (corrente abaixo de ${fA(ucA)} por ${hmsTxt(ucS)})`; else ucWarn(ucS * 1000 - (r.t - ucSince), r.t - ucSince, ucA, ucS); } else ucSince = 0;
-      if ($('tlOn').checked && acc.on >= (parseNum($('tlM').value) ?? 1e9) * 60) why = 'contador chegou a ' + hms(acc.on) + ' de saída ligada';
-      if ($('mhOn').checked && acc.mah >= (parseNum($('mhL').value) ?? 1e12)) why = 'contador chegou a ' + num(acc.mah, 0) + ' mAh';
-      if ($('whOn').checked && acc.wh >= (parseNum($('whL').value) ?? 1e12)) why = 'contador chegou a ' + num(acc.wh, 3) + ' Wh';
+      const ucA = parseNum($('ucA').value), ucS = parseNum($('ucS').value) || 5, spd = link instanceof SimLink ? +$('simSpeed').value : 1, ip = Math.max(0, r.i);
+      const cand = w => { if (!warn || w.rem < warn.rem) warn = w; };
+      if ($('ucOn').checked && ucA != null && r.t - onSince > 3000 && r.i < ucA) {
+        ucSince ||= r.t; const el = r.t - ucSince;
+        if (el >= ucS * 1000) why = `falta de consumo (corrente abaixo de ${fA(ucA)} por ${hmsTxt(ucS)})`;
+        else cand({ src:'uc', rem:ucS * 1000 - el, txt:`Sem consumo: a corrente está abaixo de ${fA(ucA)} há ${hmsTxt(el / 1000)} (limite de ${hmsTxt(ucS)}, em Configurações).` });
+      } else ucSince = 0;
+      const tlL = (parseNum($('tlM').value) ?? 1e9) * 60, mhL = parseNum($('mhL').value) ?? 1e12, whL = parseNum($('whL').value) ?? 1e12;
+      if ($('tlOn').checked && !ctrKeep) { if (acc.on >= tlL) why = 'contador chegou a ' + hms(acc.on) + ' de saída ligada';
+        else cand({ src:'ctr', rem:(tlL - acc.on) / spd * 1000, txt:`Tempo com a saída ligada: ${hms(acc.on)} (limite de ${hmsTxt(tlL)}, em Configurações).` }); }
+      if ($('mhOn').checked && !ctrKeep) { if (acc.mah >= mhL) why = 'contador chegou a ' + num(acc.mah, 0) + ' mAh';
+        else if (ip > 0.001) cand({ src:'ctr', rem:(mhL - acc.mah) / (ip / 3.6 * spd) * 1000, txt:`Carga no contador: ${num(acc.mah, 0)} mAh (limite de ${num(mhL, 0)} mAh, em Configurações). Tempo estimado pela corrente atual.` }); }
+      if ($('whOn').checked && !ctrKeep) { if (acc.wh >= whL) why = 'contador chegou a ' + num(acc.wh, 3) + ' Wh';
+        else if (ip * r.v > 0.001) cand({ src:'ctr', rem:(whL - acc.wh) / (ip * r.v / 3600 * spd) * 1000, txt:`Energia no contador: ${num(acc.wh, 3)} Wh (limite de ${num(whL, 3)} Wh, em Configurações). Tempo estimado pela potência atual.` }); }
     }
   }
-  if (!ucSince || why) ucHide();
+  if (warn && !why) ucWarn(warn); else ucHide();
   if (why) { if (++tripN === (inst ? 1 : 2)) trip(why); } else tripN = 0;
   // tensão negativa com a saída desligada: bateria ligada ao contrário
   if (!r.locked && r.vu < -0.03 && r.mode === 'OFF') {
@@ -1315,15 +1325,15 @@ function onReading(r) {
 // aviso de desligamento por falta de consumo: aparece no último minuto, com contagem
 let ucEnd = 0, ucTmr = null;
 function hmsTxt(s) { s = Math.round(s); const m = Math.floor(s / 60), r = s % 60; return m ? (r ? m + ' min ' + r + ' s' : m + ' min') : r + ' s'; }
-function ucWarn(remMs, elMs, ucA, ucS) {
-  if (remMs > 60000) { ucHide(); return; }
-  ucEnd = Date.now() + remMs;
-  $('ucTxt').textContent = `Sem consumo: a corrente está abaixo de ${fA(ucA)} há ${hmsTxt(elMs / 1000)} (limite de ${hmsTxt(ucS)}, em Configurações).`;
+function ucWarn(w) {
+  if (w.rem > 60000) { ucHide(); return; }
+  ucEnd = Date.now() + w.rem; $('ucTxt').textContent = w.txt;
   const d = $('ucDlg');
+  d.dataset.src = w.src;
   if (!d.open) {
-    $('ucDlg').dataset.tot = Math.max(1000, Math.min(60000, remMs));
+    d.dataset.tot = Math.max(1000, Math.min(60000, w.rem));
     d.oncancel = e => e.preventDefault(); d.showModal();
-    notify('A saída vai desligar', 'Sem consumo: a saída desliga em ' + Math.ceil(remMs / 1000) + ' s.', 'alarm'); ucBeepS = Math.ceil(remMs / 1000);
+    notify('A saída vai desligar', w.txt + ' A saída desliga em ' + Math.ceil(w.rem / 1000) + ' s.', 'alarm'); ucBeepS = Math.ceil(w.rem / 1000);
     ucTick(); clearInterval(ucTmr); ucTmr = setInterval(ucTick, 250);
   }
 }
@@ -1332,8 +1342,12 @@ function ucTick() { const rem = Math.max(0, ucEnd - Date.now()), sec = Math.ceil
   if (sec < ucBeepS && (sec === 30 || sec === 10 || (sec <= 5 && sec > 0))) { ucBeepS = sec; beep(sec <= 5 ? 'tick' : 'warn'); }   // bipes de lembrete: 30 s, 10 s e os últimos 5 s
   $('ucBar').firstElementChild.style.width = (100 * rem / +$('ucDlg').dataset.tot).toFixed(1) + '%'; }
 function ucHide() { if ($('ucDlg').open) $('ucDlg').close(); clearInterval(ucTmr); ucTmr = null; }
-$('ucKeep').onclick = () => { ucSince = 0; ucHide(); logEvent('aviso de falta de consumo: mantida ligada'); };
-$('ucOff').onclick = async () => { ucHide(); await cmdOff(); logEvent('saída desligada pelo operador (sem consumo)'); };
+$('ucKeep').onclick = () => {
+  if ($('ucDlg').dataset.src === 'uc') { ucSince = 0; logEvent('aviso de falta de consumo: mantida ligada'); }
+  else { ctrKeep = true; logEvent('aviso do contador: mantida ligada (limite do contador ignorado até a saída ligar de novo)'); }
+  ucHide();
+};
+$('ucOff').onclick = async () => { ucHide(); await cmdOff(); logEvent('saída desligada pelo operador (aviso de desligamento automático)'); };
 function trip(why) {
   cmdOff(); logEvent('proteção do programa: ' + why);
   showAlert('Proteção do programa: ' + why + '. A saída foi desligada.');
