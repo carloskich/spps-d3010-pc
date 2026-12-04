@@ -237,6 +237,9 @@ Por tipo de bateria:
 - **Chumbo-ácido:** absorção e flutuação. Avisa se a bateria parecer **sulfatada**.
 - **NiMH / NiCd:** carga por tempo, a 0,1C.
 
+Se a bateria for **desconectada** durante a recarga (garra solta, cabo retirado), o programa percebe
+a corrente sumindo de uma vez, desliga a saída e avisa com alarme.
+
 No fim, a saída é desligada; desconecte a bateria. O botão **Relatório / PDF** fica junto à curva
 da recarga.
 

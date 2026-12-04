@@ -11,6 +11,8 @@
 - **Aviso antes do desligamento automático** (falta de consumo, tempo ligado, mAh e Wh), com
   contagem regressiva e alarme sonoro no último minuto: dá para manter a saída ligada ou desligar na
   hora, e o motivo fica anotado no registrador.
+- **Carregador:** percebe quando a bateria é desconectada durante a recarga, desliga a saída e
+  avisa com alarme.
 - Versão do programa no topo da tela.
 - Tela **Sobre** com o histórico de versões.
 

@@ -799,6 +799,7 @@
       <li>Reconexão automática quando o cabo USB cai, sem parar a tarefa em andamento</li>
       <li>Avisos de fim de tarefa com notificação do Windows e tela sempre acesa</li>
       <li>Aviso com contagem regressiva antes do desligamento automático (falta de consumo, tempo, mAh e Wh)</li>
+      <li>Carregador percebe a bateria desconectada durante a recarga e avisa</li>
       <li>Tela Sobre com o histórico de versões</li>
     </ul>
     <h3>v1.4 · Testes e automação</h3>
@@ -1912,8 +1913,8 @@ document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => {
 
 class Stop extends Error { constructor(msg, kind) { super(msg); this.kind = kind || 'erro'; } }
 const PH = {
-  li: [['conn', 'Teste de conexão'], ['pre', 'Pré-carga (se precisar)'], ['cc', 'Carga em corrente constante (CC)'], ['cv', 'Final em tensão constante (CV)'], ['end', 'Fim: saída desligada']],
-  pb: [['conn', 'Teste de conexão'], ['pre', 'Pré-carga (se precisar)'], ['cc', 'Carga principal'], ['cv', 'Absorção'], ['float', 'Flutuação'], ['end', 'Fim: saída desligada']],
+  li: [['conn', 'Teste de conexão'], ['pre', 'Pré-carga'], ['cc', 'Carga em corrente constante (CC)'], ['cv', 'Final em tensão constante (CV)'], ['end', 'Fim: saída desligada']],
+  pb: [['conn', 'Teste de conexão'], ['pre', 'Pré-carga'], ['cc', 'Carga principal'], ['cv', 'Absorção'], ['float', 'Flutuação'], ['end', 'Fim: saída desligada']],
   ni: [['conn', 'Teste de conexão'], ['cc', 'Carga por tempo (0,1C)'], ['end', 'Fim: saída desligada']]
 };
 let phState = {};
@@ -1979,16 +1980,31 @@ async function shock(c) {
   blog(`Choque: ${fV(c.vt)} com limite de ${fA(c.it)} por 10 s para tentar religar a proteção da bateria`, 'w');
   await bSet(c.vt, c.it); await bOut(true); await bwait(10000); await bOut(false); await bwait(1000);
 }
+// bateria retirada com a saída ligada: a corrente some de uma vez e a tensão sobe até a ajustada (fonte sem carga).
+// Uma carga de verdade nunca cai de dezenas de mA a quase zero em 3 s.
+function openWatch() {
+  const rec = []; let n = 0;
+  const f = r => {
+    if (r.mode === 'OFF') { rec.length = 0; n = 0; return; }
+    rec.push({ t:r.t, i:r.i }); while (rec.length && rec[0].t < r.t - 3000) rec.shift();
+    const peak = Math.max(...rec.map(p => p.i));
+    if (r.mode === 'CV' && r.i < 0.008 && peak >= 0.03 && r.v > 0.9 * sent.v) {
+      if (++n >= 3) throw new Stop(`A BATERIA FOI DESCONECTADA? A corrente caiu de ${fA(peak)} para zero de repente e a tensão subiu para ${fV(r.v)}, a da fonte sem nada ligado. Confira as garras e os cabos.`);
+    } else n = 0;
+  };
+  f.reset = () => { rec.length = 0; n = 0; };
+  return f;
+}
 async function preCharge(c) {
   phase('pre', 'active');
   const per = c.cells, okV = c.ch.vpre * per, tEnd = performance.now() + (c.ch.fam === 'pb' ? 120 : 30) * 60000;
   blog(`Pré-carga a ${fA(c.ipre)} até a bateria ficar acima de ${fV(okV)} em repouso`);
   await bSet(c.vtop, c.ipre);
   for (;;) {
-    await bOut(true); const segEnd = performance.now() + 30000; let offN = 0;
+    await bOut(true); const segEnd = performance.now() + 30000; let offN = 0; const ow = openWatch();
     await bwait(1500);
     while (performance.now() < segEnd) {
-      const r = await bread();
+      const r = await bread(); ow(r);
       if (r.mode === 'OFF') { if (++offN >= 4) throw new Stop('A saída desligou durante a pré-carga (botão Output do painel?) ou o contato abriu.'); } else offN = 0;
     }
     const rv = await restV();
@@ -2002,9 +2018,9 @@ async function mainCharge(c) {
   const fam = c.ch.fam, restBefore = BAT.rest;
   phase('cc', 'active'); await bSet(c.vtop, c.i); await bOut(true);
   blog(`Carga a ${fA(c.i)}, até ${fV(c.vtop)}`);
-  const tOn = performance.now(); let cvSince = null, cvN = 0, offN = 0, lowAcc = null, rDone = false, mah0 = BAT.mah, topN = 0; const rec = [];
+  const tOn = performance.now(); let cvSince = null, cvN = 0, offN = 0, lowAcc = null, rDone = false, mah0 = BAT.mah, topN = 0; const rec = [], ow = openWatch();
   for (;;) {
-    const r = await bread(), el = performance.now() - tOn;
+    const r = await bread(), el = performance.now() - tOn; ow(r);
     if (el > 5000) { if (r.mode === 'OFF') { if (++offN >= 3) throw new Stop('A saída desligou durante a carga (botão Output do painel?) ou o contato abriu.'); } else offN = 0; }
     if (r.v > c.vtop + 0.2) throw new Stop(`Tensão de ${fV(r.v)}, acima do limite de ${fV(c.vtop)}.`);
     if (!rDone && el > 4000 && r.mode === 'CC' && restBefore != null) { BAT.R = Math.max(0, (r.v - restBefore) / r.i); rDone = true; renderBatLive(); blog(`Resistência aparente (bateria + cabos): ${num(BAT.R, 2)} Ω`); }
@@ -2033,11 +2049,11 @@ async function mainCharge(c) {
           if (per >= c.ch.vc - 0.12) { blog(`Em repouso: ${fV(rv)} (${fV(per)} por célula)`, 'ok'); return 'CARGA COMPLETA.'; }
           if (++topN > 3) throw new Stop(`A corrente cai como se a carga tivesse terminado, mas em repouso a bateria fica em ${fV(rv)} (${fV(per)} por célula): ela NÃO está cheia. Provável resistência alta nas garras/cabos (a tensão se perde no caminho) ou bateria muito gasta.`);
           blog(`Em repouso ficou em ${fV(rv)} (${fV(per)} por célula): ainda não está cheia. Continuando a carga (${topN} de 3)`, 'w');
-          await bSet(c.vtop, c.i); await bOut(true); cvSince = null; cvN = 0; rec.length = 0; continue;
+          await bSet(c.vtop, c.i); await bOut(true); cvSince = null; cvN = 0; rec.length = 0; ow.reset(); continue;
         }
         // chumbo: vai para flutuação e fica
-        phase('cv', 'done'); phase('float', 'active'); await bSet(c.vfl, c.i); blog(`Absorção terminada: flutuação em ${fV(c.vfl)}. Pode deixar ligada; clique em Parar quando quiser.`, 'ok'); notify('Bateria carregada', `Em flutuação a ${fV(c.vfl)}.`, 'ok');
-        for (;;) { const r2 = await bread(); if (r2.mode === 'OFF') { if (++offN >= 3) throw new Stop('A saída desligou durante a flutuação.'); } else offN = 0; }
+        phase('cv', 'done'); phase('float', 'active'); await bSet(c.vfl, c.i); ow.reset(); blog(`Absorção terminada: flutuação em ${fV(c.vfl)}. Pode deixar ligada; clique em Parar quando quiser.`, 'ok'); notify('Bateria carregada', `Em flutuação a ${fV(c.vfl)}.`, 'ok');
+        for (;;) { const r2 = await bread(); ow(r2); if (r2.mode === 'OFF') { if (++offN >= 3) throw new Stop('A saída desligou durante a flutuação.'); } else offN = 0; }
       }
     } else { cvSince = null; cvN = 0; }
     if (fam !== 'pb' && BAT.mah > c.capmAh * 1.3) throw new Stop('Já entrou 30 % a mais que a capacidade informada. Parado por segurança: confira a capacidade.');
