@@ -799,7 +799,7 @@
       <li>Reconexão automática quando o cabo USB cai, sem parar a tarefa em andamento</li>
       <li>Avisos de fim de tarefa com notificação do Windows e tela sempre acesa</li>
       <li>Aviso com contagem regressiva antes do desligamento automático (falta de consumo, tempo, mAh e Wh)</li>
-      <li>Carregador percebe a bateria desconectada durante a recarga e avisa</li>
+      <li>Carregador percebe a bateria desconectada durante a recarga e avisa; eventos marcados na curva da recarga</li>
       <li>Tela Sobre com o histórico de versões</li>
     </ul>
     <h3>v1.4 · Testes e automação</h3>
@@ -1930,6 +1930,7 @@ function blog(text, cls) {
   const box = $('blog'); if (box.firstChild && box.firstChild.classList && box.firstChild.classList.contains('muted')) box.innerHTML = '';
   const d = document.createElement('div'); if (cls) d.className = cls;
   d.textContent = new Date().toLocaleTimeString('pt-BR') + '  ' + text; box.appendChild(d); box.scrollTop = box.scrollHeight;
+  if (BAT.running) { BATEV.push({ t:Date.now(), text }); logDirty = true; }
   logEvent(text);
 }
 function renderBatLive() {
@@ -2070,7 +2071,7 @@ async function batRun(onlyTest, noAsk) {
   }
   askNotify();
   Object.assign(BAT, { running:true, abort:false, on:false, mah:0, wh:0, t0:performance.now(), rest:null, R:null, phase:null, cfg:c, found:false, soc0:null, result:null, test:onlyTest });
-  BATLOG.length = 0;
+  BATLOG.length = 0; BATEV.length = 0;
   phState = {}; renderPhases(c); $('bResult').hidden = true; $('blog').innerHTML = '';
   enableUI();
   blog(`${onlyTest ? 'Teste de conexão' : 'Recarga'}: ${c.ch.n} ${c.cells}S ${num(c.capmAh, 0)} mAh, ${fA(c.i)} até ${fV(c.vtop)}`);
@@ -2136,11 +2137,13 @@ $('bStart').onclick = () => batRun(false);
 $('bStop').onclick = () => { if (BAT.running) BAT.abort = true; };
 
 // ---------------------------------------------------------------- tela do carregador
-const BATLOG = [];
+const BATLOG = [], BATEV = []; let bHoverX = null;
 function batLogPush(r) {
   BATLOG.push({ t:r.t, v:r.v, i:Math.max(0, r.i) });
   if (BATLOG.length > 6000) { const keep = BATLOG.filter((p, k) => k % 2 === 0 || k === BATLOG.length - 1); BATLOG.length = 0; BATLOG.push(...keep); }   // reduz pela metade
 }
+$('bChart').addEventListener('mousemove', e => { bHoverX = e.offsetX; logDirty = true; });
+$('bChart').addEventListener('mouseleave', () => { bHoverX = null; logDirty = true; });
 // carga estimada pela tensão em repouso (por célula)
 const OCV = {
   li:   [[3.00, 0], [3.30, 5], [3.50, 10], [3.60, 15], [3.70, 35], [3.80, 55], [3.90, 70], [4.00, 80], [4.10, 90], [4.20, 100]],
@@ -2214,6 +2217,20 @@ function drawBatChart() {
   for (let sec = 0; t0 + sec * 1000 <= t1 + 1; sec += ts) x.fillText(hms(sec), X(t0 + sec * 1000), T + ph + 6);
   const line = (get, Y, col) => { x.beginPath(); BATLOG.forEach((p, k) => k ? x.lineTo(X(p.t), Y(get(p))) : x.moveTo(X(p.t), Y(get(p)))); x.strokeStyle = col; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke(); };
   line(p => p.i, YB, '#f0a640'); line(p => p.v, YA, '#5dcaa5');
+  // eventos da recarga: triângulo vermelho no alto, como no registrador
+  x.fillStyle = '#e24b4a'; BATEV.forEach(e => { if (e.t < t0 || e.t > t1) return; const xx = X(e.t); x.beginPath(); x.moveTo(xx - 5, T); x.lineTo(xx + 5, T); x.lineTo(xx, T + 9); x.closePath(); x.fill(); });
+  // leitura e eventos sob o mouse
+  if (bHoverX != null && bHoverX >= L && bHoverX <= W - R) {
+    const t = t0 + (bHoverX - L) / pw * (t1 - t0), near = (t1 - t0) / pw * 8;
+    x.strokeStyle = '#5b6873'; x.lineWidth = 1; x.beginPath(); x.moveTo(bHoverX + .5, T); x.lineTo(bHoverX + .5, T + ph); x.stroke();
+    const p = BATLOG[Math.min(BATLOG.length - 1, bsearch(BATLOG, t))];
+    const lines = ['t ' + hms((t - t0) / 1000) + '  ' + new Date(t).toLocaleTimeString('pt-BR'), fmtQ(p.v, 'V') + '  ' + fmtQ(p.i, 'A')];
+    BATEV.filter(e => Math.abs(e.t - t) <= near).forEach(e => lines.push(e.text.length > 90 ? e.text.slice(0, 88) + '…' : e.text));
+    x.font = '12px Consolas, monospace'; const bw = Math.min(pw, Math.max(...lines.map(s => x.measureText(s).width)) + 16), bh = lines.length * 16 + 8;
+    const bx = Math.max(L, Math.min(bHoverX + 10, W - R - bw)), by = T + 4;
+    x.fillStyle = 'rgba(17,22,26,.92)'; x.strokeStyle = '#34414c'; x.fillRect(bx, by, bw, bh); x.strokeRect(bx + .5, by + .5, bw, bh);
+    x.fillStyle = '#f1efe8'; x.textAlign = 'left'; x.textBaseline = 'top'; lines.forEach((s, k) => x.fillText(s, bx + 8, by + 6 + k * 16));
+  }
   $('bChartInfo').textContent = `${BATLOG.length} leituras · ${hms((BATLOG[BATLOG.length - 1].t - t0) / 1000)}`;
 }
 

@@ -237,6 +237,9 @@ Por tipo de bateria:
 - **Chumbo-ácido:** absorção e flutuação. Avisa se a bateria parecer **sulfatada**.
 - **NiMH / NiCd:** carga por tempo, a 0,1C.
 
+Na **curva da recarga**, cada evento do histórico aparece como um triângulo vermelho no alto;
+passando o mouse sobre o gráfico, aparecem a leitura e o evento daquele momento.
+
 Se a bateria for **desconectada** durante a recarga (garra solta, cabo retirado), o programa percebe
 a corrente sumindo de uma vez, desliga a saída e avisa com alarme.
 

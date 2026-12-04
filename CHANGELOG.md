@@ -12,7 +12,8 @@
   contagem regressiva e alarme sonoro no último minuto: dá para manter a saída ligada ou desligar na
   hora, e o motivo fica anotado no registrador.
 - **Carregador:** percebe quando a bateria é desconectada durante a recarga, desliga a saída e
-  avisa com alarme.
+  avisa com alarme. A curva da recarga marca os eventos com triângulos vermelhos; passando o mouse,
+  mostra a leitura e o evento.
 - Versão do programa no topo da tela.
 - Tela **Sobre** com o histórico de versões.
 
